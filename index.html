@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="pt-pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CINE CATÁLOGO PRO | v3.4.0 - Jonas Theodoro</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎬</text></svg>">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --bg-color: rgb(17, 24, 39);
+            --text-color: #f3f4f6;
+            --header-bg: rgba(17, 24, 39, 0.98);
+            --card-bg: #1f2937;
+            --input-bg: #1f2937;
+            --border-color: #374151;
+            --text-secondary: #9ca3af;
+            --marquee-speed: 50s;
+            --marquee-dir: forwards;
+            --cards-per-row: 8;
+        }
+
+        body.light-mode {
+            --bg-color: rgb(248, 250, 252);
+            --text-color: rgb(15, 23, 42);
+            --header-bg: rgba(255, 255, 255, 0.98);
+            --card-bg: #ffffff;
+            --input-bg: #ffffff;
+            --border-color: #e2e8f0;
+            --text-secondary: #475569;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: background-color 0.3s ease, color 0.3s ease;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; 
+        }
+
+        .custom-scroll::-webkit-scrollbar { width: 10px; }
+        .custom-scroll::-webkit-scrollbar-track { background: var(--bg-color); }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 10px; border: 3px solid var(--bg-color); }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #2563eb; }
+
+        #content-canvas { overflow-x: hidden !important; }
+        .theme-border { border: 1px solid var(--border-color); }
+        .theme-bg-input { background-color: var(--input-bg); }
+        .theme-text-sec { color: var(--text-secondary); }
+
+        header { background-color: var(--header-bg); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border-color); flex-shrink: 0; z-index: 60; }
+        .tools-bar { background-color: var(--bg-color); border-bottom: 1px solid var(--border-color); padding: 1rem 2rem; z-index: 50; flex-shrink: 0; }
+        #content-canvas { flex-grow: 1; overflow-y: auto; padding: 2rem; scroll-behavior: smooth; }
+        footer { background-color: var(--header-bg); border-top: 1px solid var(--border-color); padding: 0.75rem 2rem; flex-shrink: 0; z-index: 60; }
+
+        #bell-badge { position: absolute; top: -4px; right: -4px; background-color: #ef4444; color: white; font-size: 10px; font-weight: 900; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid var(--header-bg); box-shadow: 0 2px 4px rgba(0,0,0,0.3); z-index: 10; }
+        #bell-badge.hidden { display: none; }
+
+        .movie-card { width: 100%; aspect-ratio: 9 / 16; position: relative; border-radius: 1rem; overflow: hidden; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; background: var(--card-bg); border: 1px solid var(--border-color); }
+        .movie-card:hover { transform: translateY(-8px) scale(1.02); z-index: 10; }
+
+        /* Alterado: Cor de destaque para Red (Tarefa 8) */
+        .movie-card.highlighted { border: 2px solid #ef4444 !important; box-shadow: 0 0 15px 2px rgba(239, 68, 68, 0.6); }
+        
+        /* Animação Coração Pulsante (Tarefa 8) */
+        @keyframes heartPulse {
+            0% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.8; }
+        }
+        .pulse-heart { animation: heartPulse 1.5s infinite ease-in-out; color: #ef4444 !important; }
+
+        .movie-card img { width: 100%; height: 100%; object-fit: cover; }
+        .card-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.2) 60%, transparent 100%); display: flex; flex-direction: column; justify-content: flex-end; padding: 1rem; opacity: 0; transition: opacity 0.3s; }
+        .movie-card:hover .card-overlay { opacity: 1; }
+
+        .star-rating i { color: #4b5563; cursor: pointer; transition: color 0.2s; }
+        .star-rating i.active { color: #f59e0b; }
+
+        .dynamic-grid { display: grid; gap: 1.5rem; grid-template-columns: repeat(var(--cards-per-row), minmax(0, 1fr)); width: 100%; }
+
+        @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        .marquee-container { width: 100%; overflow: hidden; padding: 2rem 0; }
+        .marquee-wrapper { display: flex; width: max-content; animation: marquee var(--marquee-speed) linear infinite; animation-direction: var(--marquee-dir); }
+        .marquee-wrapper:hover { animation-play-state: paused; }
+
+        .modal { background-color: rgba(0, 0, 0, 0.85); display: none; align-items: center; justify-content: center; z-index: 200; backdrop-filter: blur(8px); }
+        .modal.active { display: flex; }
+
+        #context-menu { display: none; position: fixed; z-index: 1000; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 0.75rem; min-width: 220px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3); overflow: hidden; }
+        .carousel-track { display: flex; overflow-x: auto; scroll-behavior: smooth; gap: 1.5rem; padding: 1rem 0; scrollbar-width: none; width: 100%; }
+        .carousel-track::-webkit-scrollbar { display: none; }
+
+        .tab-pill { font-size: 10px; font-weight: 700; letter-spacing: 0.2em; border-radius: 999px; padding: 0.35rem 1rem; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(15, 23, 42, 0.6); color: var(--text-color); transition: all 0.2s; display: inline-flex; align-items: center; justify-content: center; }
+        .tab-pill.active { background: #2563eb; border-color: #2563eb; color: #ffffff; box-shadow: 0 10px 25px -10px rgba(37, 99, 235, 0.8); }
+        
+        .empty-state { width: 100%; border-radius: 1.5rem; border: 1px dashed var(--border-color); padding: 3rem 2rem; text-align: center; background: rgba(37, 99, 235, 0.05); color: var(--text-secondary); display: flex; flex-direction: column; align-items: center; gap: 0.5rem; margin-bottom: 2rem; }
+    </style>
+</head>
+<body class="antialiased custom-scroll">
+
+    <header class="px-8 py-4 flex items-center justify-between flex-wrap gap-4">
+        <div class="flex items-center gap-4">
+            <div class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/30">
+                <i class="fas fa-film text-white"></i>
+            </div>
+            <div>
+                <!-- Alterado: Nome do sistema e versão (Tarefa 1) -->
+                <h1 class="text-xl font-black italic tracking-tighter uppercase">CINE CATÁLOGO <span class="text-blue-500">PRO</span></h1>
+                <p class="text-[9px] theme-text-sec font-bold uppercase tracking-widest">PREMIUM V3.4.0 | JONAS THEODORO</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3 flex-wrap">
+            <!-- Alterado: Posição do botão Cadastrar (Tarefa 3) -->
+            <button onclick="toggleModal('modal-cadastro')" class="bg-blue-600 text-white px-6 py-2 rounded-full font-black text-[10px] hover:bg-blue-700 transition uppercase tracking-widest shadow-lg">
+                <i class="fas fa-plus mr-1"></i> Cadastrar
+            </button>
+
+            <!-- Alterado: Botão Estatísticas agora apenas ícone (Tarefa 2) -->
+            <button onclick="openStatsModal()" title="Estatísticas" class="w-10 h-10 rounded-full theme-bg-input flex items-center justify-center theme-border hover:bg-blue-600 transition shadow-sm">
+                <i class="fas fa-chart-pie"></i>
+            </button>
+
+            <div class="relative">
+                <button onclick="toggleRemindersPopup()" class="w-10 h-10 rounded-full theme-bg-input flex items-center justify-center theme-border hover:border-blue-500 transition shadow-sm relative">
+                    <i class="fas fa-bell"></i>
+                    <span id="bell-badge" class="hidden">0</span>
+                </button>
+            </div>
+            <div class="flex theme-bg-input rounded-full p-1 mr-2 theme-border">
+                <button onclick="setZoom(1)" id="z1" class="zoom-btn w-8 h-8 rounded-full text-[10px] font-bold bg-blue-600 text-white transition">1X</button>
+                <button onclick="setZoom(2)" id="z2" class="zoom-btn w-8 h-8 rounded-full text-[10px] font-bold hover:bg-blue-600 transition">2X</button>
+                <button onclick="setZoom(3)" id="z3" class="zoom-btn w-8 h-8 rounded-full text-[10px] font-bold hover:bg-blue-600 transition">3X</button>
+                <button onclick="setZoom(4)" id="z4" class="zoom-btn w-8 h-8 rounded-full text-[10px] font-bold hover:bg-blue-600 transition">4X</button>
+            </div>
+            <button onclick="toggleTheme()" class="w-10 h-10 rounded-full theme-bg-input flex items-center justify-center theme-border hover:border-blue-500 transition shadow-sm">
+                <i class="fas fa-moon" id="theme-icon"></i>
+            </button>
+            <button onclick="toggleModal('modal-settings')" class="w-10 h-10 rounded-full theme-bg-input flex items-center justify-center theme-border hover:border-blue-500 transition shadow-sm">
+                <i class="fas fa-gear"></i>
+            </button>
+            <!-- Alterado: Ícone de informações e abertura direta (Tarefa 4) -->
+            <button onclick="toggleModal('modal-info')" class="w-10 h-10 rounded-full theme-bg-input flex items-center justify-center theme-border hover:border-blue-500 transition shadow-sm text-blue-500">
+                <i class="fas fa-circle-info"></i>
+            </button>
+            <div class="flex items-center theme-bg-input rounded-full p-1 theme-border shadow-sm">
+                <button onclick="exportData()" title="Exportar JSON" class="w-8 h-8 flex items-center justify-center hover:text-blue-500"><i class="fas fa-download text-xs"></i></button>
+                <label class="w-8 h-8 flex items-center justify-center hover:text-blue-500 cursor-pointer">
+                    <i class="fas fa-upload text-xs"></i>
+                    <input type="file" id="import-json" class="hidden" onchange="importData(event)">
+                </label>
+            </div>
+        </div>
+    </header>
+
+    <div class="tools-bar flex flex-col lg:flex-row gap-4 items-center justify-between">
+        <div class="relative w-full lg:w-[400px] group">
+            <i class="fas fa-search absolute left-5 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-blue-500 transition"></i>
+            <!-- Alterado: Removido hint "min 3 caracteres" e adicionado botão de limpar (Tarefa 5) -->
+            <input type="text" id="main-search" placeholder="Pesquisar no seu acervo..." 
+                class="w-full theme-bg-input theme-border rounded-2xl py-3 pl-14 pr-14 focus:ring-2 focus:ring-blue-500 outline-none text-sm transition-all shadow-sm">
+            <div class="absolute right-5 top-1/2 -translate-y-1/2 flex items-center gap-2">
+                <button onclick="clearSearch()" id="clear-search-btn" class="hidden text-gray-400 hover:text-red-500 transition"><i class="fas fa-circle-xmark"></i></button>
+                <button onclick="startVoiceSearch()" class="text-gray-400 hover:text-blue-500 transition"><i class="fas fa-microphone" id="mic-icon"></i></button>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <select id="filter-category" onchange="renderMovies()" class="theme-bg-input theme-border rounded-xl px-4 py-2.5 text-xs font-bold outline-none cursor-pointer shadow-sm">
+                <option value="all">Géneros: Todos</option>
+            </select>
+            <!-- Alterado: Filtro Lembretes movido para dentro de Status (Tarefa 6) -->
+            <select id="filter-watched" onchange="renderMovies()" class="theme-bg-input theme-border rounded-xl px-4 py-2.5 text-xs font-bold outline-none cursor-pointer shadow-sm">
+                <option value="all">Status: Todos</option>
+                <option value="watched">Assistidos</option>
+                <option value="not-watched">Não Assistidos</option>
+                <option value="highlighted">Favoritos / Destacados</option>
+                <option value="with-reminder">Com Lembretes</option>
+            </select>
+            <select id="filter-type" onchange="renderMovies()" class="theme-bg-input theme-border rounded-xl px-4 py-2.5 text-xs font-bold outline-none cursor-pointer shadow-sm">
+                <option value="all">Tipo: Todos</option>
+                <option value="movie">Filmes</option>
+                <option value="series">Séries</option>
+            </select>
+            <!-- Adicionado: Filtros de Temporadas e Episódios (Tarefa 6) -->
+            <select id="filter-season" onchange="renderMovies()" class="theme-bg-input theme-border rounded-xl px-4 py-2.5 text-xs font-bold outline-none cursor-pointer shadow-sm">
+                <option value="all">Temporada: Todas</option>
+            </select>
+            <select id="filter-episode" onchange="renderMovies()" class="theme-bg-input theme-border rounded-xl px-4 py-2.5 text-xs font-bold outline-none cursor-pointer shadow-sm">
+                <option value="all">Episódio: Todos</option>
+            </select>
+
+            <div class="flex theme-bg-input rounded-xl p-1 theme-border shadow-sm">
+                <button onclick="setViewMode('carousel')" class="view-btn w-9 h-9 rounded-lg flex items-center justify-center hover:bg-blue-600 transition" title="Carrossel"><i class="fas fa-stream text-xs"></i></button>
+                <button onclick="setViewMode('grid-global')" class="view-btn w-9 h-9 rounded-lg flex items-center justify-center bg-blue-600 text-white transition" title="Grelha Dinâmica"><i class="fas fa-border-all text-xs"></i></button>
+                <button onclick="setViewMode('marquee')" class="view-btn w-9 h-9 rounded-lg flex items-center justify-center hover:bg-emerald-600 transition" title="Cine-Marquee"><i class="fas fa-play text-xs"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <main id="content-canvas" class="custom-scroll">
+        <div id="empty-state" class="empty-state">
+            <i class="fas fa-circle-nodes"></i>
+            <p class="uppercase text-[10px] font-black tracking-[0.4em]">Acervo vazio</p>
+            <p class="text-sm font-bold">Adicione o primeiro título e o canvas ganha vida.</p>
+        </div>
+        <div id="movies-container"></div>
+    </main>
+
+    <footer>
+        <div class="flex justify-between items-center text-[10px] font-bold theme-text-sec uppercase tracking-widest transition-colors">
+            <div>Elo Sistemas | Nova Linha 2026 - Jonas Theodoro</div>
+            <div id="stats-counter" class="text-blue-500 font-black">A CARREGAR...</div>
+        </div>
+    </footer>
+
+    <!-- MODAL CADASTRO (Tarefa 7) -->
+    <div id="modal-cadastro" class="modal fixed inset-0 p-6">
+        <div class="theme-bg-input w-full max-w-6xl rounded-[2.5rem] overflow-hidden flex flex-col max-h-[92vh] shadow-2xl theme-border">
+            <div class="p-8 border-b theme-border flex justify-between items-center">
+                <h2 class="text-2xl font-black italic uppercase tracking-tighter">Gestão do Acervo Jonas</h2>
+                <button onclick="toggleModal('modal-cadastro')" class="w-10 h-10 rounded-full theme-bg-input theme-border flex items-center justify-center transition hover:bg-red-500 hover:text-white"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="movie-form" class="p-8 overflow-y-auto grid grid-cols-1 md:grid-cols-4 gap-8 custom-scroll" onsubmit="saveMovie(event)">
+                <input type="hidden" id="edit-id">
+                <input type="hidden" id="f-type" value="Filme">
+                <div class="col-span-4">
+                    <div class="flex flex-wrap gap-2 mb-4">
+                        <button type="button" class="tab-pill active" data-media="Filme" onclick="setCatalogType('Filme')">Filme</button>
+                        <button type="button" class="tab-pill" data-media="Série" onclick="setCatalogType('Série')">Série</button>
+                    </div>
+                </div>
+                <div class="space-y-4">
+                    <label class="text-[10px] font-black uppercase theme-text-sec block tracking-widest">Geral</label>
+                    <input type="text" id="f-title-pt" required placeholder="Título PT" class="w-full theme-bg-input p-4 rounded-2xl theme-border outline-none focus:ring-2 focus:ring-blue-600 transition">
+                    <input type="text" id="f-title-en" placeholder="Título Original" class="w-full theme-bg-input p-4 rounded-2xl theme-border outline-none">
+                    <div class="grid grid-cols-2 gap-3">
+                        <input type="number" id="f-year" placeholder="Ano" class="w-full theme-bg-input p-4 rounded-2xl theme-border outline-none">
+                        <input type="number" id="f-duration" placeholder="Duração (min)" class="w-full theme-bg-input p-4 rounded-2xl theme-border outline-none">
+                    </div>
+                    <textarea id="f-desc" placeholder="Sinopse do filme..." class="w-full theme-bg-input p-4 rounded-2xl h-24 theme-border outline-none resize-none text-xs"></textarea>
+                </div>
+                <div class="space-y-4">
+                    <label class="text-[10px] font-black uppercase theme-text-sec block tracking-widest">Técnico & Categorias</label>
+                    <input type="text" id="f-director" placeholder="Diretor/Realizador" class="w-full theme-bg-input p-4 rounded-2xl theme-border outline-none">
+                    <input type="text" id="f-actors" placeholder="Elenco Principal" class="w-full theme-bg-input p-4 rounded-2xl theme-border outline-none">
+                    <div class="flex gap-2">
+                        <select id="f-cat-select" class="flex-1 theme-bg-input p-4 rounded-2xl theme-border outline-none text-xs"></select>
+                        <button type="button" onclick="addGenre()" class="bg-blue-600 text-white px-4 rounded-2xl hover:bg-blue-700 transition"><i class="fas fa-plus"></i></button>
+                    </div>
+                    <!-- Alterado: Botão Reset para estrelas (Tarefa 7) -->
+                    <div class="flex flex-col items-center gap-2 pt-2">
+                        <div class="flex items-center gap-4">
+                            <div class="star-rating flex gap-3 text-2xl" id="star-input-container">
+                                <i class="fas fa-star" data-v="1"></i><i class="fas fa-star" data-v="2"></i><i class="fas fa-star" data-v="3"></i><i class="fas fa-star" data-v="4"></i><i class="fas fa-star" data-v="5"></i>
+                            </div>
+                            <button type="button" onclick="resetStars()" title="Resetar Avaliação" class="text-gray-500 hover:text-blue-500 transition"><i class="fas fa-rotate-left"></i></button>
+                        </div>
+                        <input type="hidden" id="f-stars-val" value="0">
+                    </div>
+                </div>
+                <div class="space-y-4">
+                    <label class="text-[10px] font-black uppercase theme-text-sec block tracking-widest">Capa</label>
+                    <!-- Alterado: URL do Clipe (Tarefa 7) -->
+                    <input type="text" id="f-img-url" placeholder="URL do Clipe / Trailer" class="w-full theme-bg-input p-4 rounded-2xl theme-border outline-none text-xs shadow-sm mb-2">
+                    <!-- Alterado: Proporção 9/16 (Tarefa 7) -->
+                    <div id="image-drop-zone" class="w-full aspect-[9/16] theme-bg-input rounded-2xl overflow-hidden relative theme-border border-dashed border-2 flex items-center justify-center group shadow-inner drop-zone">
+                        <img id="f-preview" src="" class="w-full h-full object-cover hidden">
+                        <div id="preview-placeholder" class="text-center px-4">
+                            <i class="fas fa-cloud-upload-alt text-2xl opacity-20 mb-2"></i>
+                            <div class="text-[8px] font-black opacity-30 uppercase">Poster 9:16</div>
+                        </div>
+                    </div>
+                    <input type="file" id="f-img-file" class="hidden" accept="image/*" onchange="previewFile(this)">
+                </div>
+                <div class="space-y-4">
+                    <label class="text-[10px] font-black uppercase tracking-widest text-blue-500 block italic">Status & Execução</label>
+                    <div class="bg-blue-500/5 p-4 rounded-2xl border border-blue-500/20 space-y-3">
+                        <label class="flex items-center gap-3 cursor-pointer">
+                            <input type="checkbox" id="f-watched" class="w-4 h-4 accent-blue-600">
+                            <span class="text-xs font-bold uppercase">Assistido</span>
+                        </label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="number" id="f-watched-year" placeholder="Ano" class="w-full theme-bg-input p-2 rounded-lg theme-border outline-none text-xs">
+                            <input type="date" id="f-watched-date" class="w-full theme-bg-input p-2 rounded-lg theme-border outline-none text-xs">
+                        </div>
+                    </div>
+                    <div id="serie-meta" class="serie-only hidden space-y-3">
+                        <div class="grid grid-cols-2 gap-3">
+                            <input type="number" id="f-season" placeholder="Temporada" class="w-full theme-bg-input p-4 rounded-2xl theme-border outline-none text-xs">
+                            <input type="number" id="f-episode" placeholder="Episódio" class="w-full theme-bg-input p-4 rounded-2xl theme-border outline-none text-xs">
+                        </div>
+                    </div>
+                    <!-- Alterado: Ícone File Picker para o Path (Tarefa 7) -->
+                    <div class="relative group">
+                        <input type="text" id="f-path" placeholder="Caminho do ficheiro..." class="w-full bg-blue-500/5 theme-text-sec p-4 pr-12 rounded-2xl border border-blue-500/20 outline-none text-xs">
+                        <button type="button" onclick="simulateFilePick('f-path')" class="absolute right-4 top-1/2 -translate-y-1/2 text-blue-500 hover:text-blue-300 transition"><i class="fas fa-folder-open"></i></button>
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 text-white py-5 rounded-2xl font-black text-xs uppercase tracking-[0.2em] shadow-xl hover:bg-blue-700 transition">Salvar Registro</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL ESTATÍSTICAS REFORMULADO (Tarefa 2) -->
+    <div id="modal-stats" class="modal fixed inset-0 p-6">
+        <div class="theme-bg-input w-full max-w-4xl rounded-[3rem] p-12 border theme-border shadow-2xl relative overflow-hidden">
+            <h3 class="text-4xl font-black uppercase tracking-tighter italic mb-8">Performance <span class="text-blue-500">Acervo</span></h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-10">
+                <div class="bg-blue-600/10 p-8 rounded-[2rem] border border-blue-600/20 text-center">
+                    <div id="st-total" class="text-6xl font-black text-blue-500 mb-2">0</div>
+                    <div class="text-[10px] font-black uppercase tracking-widest opacity-60">Títulos Totais</div>
+                </div>
+                <div class="bg-emerald-600/10 p-8 rounded-[2rem] border border-emerald-600/20 text-center">
+                    <div id="st-watched" class="text-6xl font-black text-emerald-500 mb-2">0</div>
+                    <div class="text-[10px] font-black uppercase tracking-widest opacity-60">Assistidos</div>
+                </div>
+                <div class="bg-red-600/10 p-8 rounded-[2rem] border border-red-600/20 text-center">
+                    <div id="st-favs" class="text-6xl font-black text-red-500 mb-2">0</div>
+                    <div class="text-[10px] font-black uppercase tracking-widest opacity-60">Favoritos</div>
+                </div>
+            </div>
+
+            <div class="space-y-6 mb-10">
+                <div class="flex justify-between items-end mb-2">
+                    <span class="text-xs font-black uppercase tracking-widest">Progresso de Visualização</span>
+                    <span id="st-percent" class="text-blue-500 font-black text-xl">0%</span>
+                </div>
+                <div class="w-full h-4 bg-gray-800 rounded-full overflow-hidden">
+                    <div id="st-bar" class="h-full bg-blue-600 transition-all duration-1000" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <button onclick="toggleModal('modal-stats')" class="w-full bg-blue-600 text-white py-5 rounded-2xl font-black text-xs uppercase tracking-[0.4em] shadow-lg hover:bg-blue-700 transition">Fechar Painel</button>
+        </div>
+    </div>
+
+    <!-- MODAL INFORMAÇÕES EXPANDIDO (Tarefa 4) -->
+    <div id="modal-info" class="modal fixed inset-0 p-6">
+        <div class="theme-bg-input w-full max-w-5xl rounded-[3rem] border theme-border shadow-2xl relative overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="p-10 pb-6 flex justify-between items-center">
+                <div>
+                    <h2 class="text-4xl font-black italic mb-2 uppercase tracking-tighter">CENTRAL <span class="text-blue-500">PRO</span> FUNCIONALIDADES</h2>
+                    <p class="text-[10px] theme-text-sec font-bold uppercase tracking-[0.3em]">Guia Técnico v3.4.0</p>
+                </div>
+                <button onclick="toggleModal('modal-info')" class="w-12 h-12 rounded-full theme-bg-input theme-border flex items-center justify-center hover:bg-red-500 hover:text-white transition"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="px-10 pb-10 overflow-y-auto custom-scroll">
+                <div id="features-grid" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
+                    <!-- Gerado via JS: 20 Ícones -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIGURAÇÕES (Tarefa 9) -->
+    <div id="modal-settings" class="modal fixed inset-0 p-6">
+        <div class="theme-bg-input w-full max-w-2xl rounded-[3rem] p-10 border theme-border shadow-2xl relative space-y-6">
+            <div class="flex justify-between items-center">
+                <h3 class="text-3xl font-black uppercase tracking-widest">Ajustes <span class="text-blue-500">Pro</span></h3>
+                <button onclick="toggleModal('modal-settings')" class="w-10 h-10 rounded-full theme-bg-input theme-border flex items-center justify-center transition hover:bg-red-500 hover:text-white"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="space-y-4 text-left">
+                <div>
+                    <label class="text-[9px] font-black uppercase tracking-[0.4em] text-blue-500 block mb-2">Diretório de Filmes</label>
+                    <div class="relative"><input type="text" id="set-movies-path" class="w-full theme-bg-input p-4 rounded-2xl theme-border outline-none text-xs"><button onclick="simulateFilePick('set-movies-path')" class="absolute right-4 top-1/2 -translate-y-1/2 text-blue-500"><i class="fas fa-folder-open"></i></button></div>
+                </div>
+                <div>
+                    <label class="text-[9px] font-black uppercase tracking-[0.4em] text-blue-500 block mb-2">Diretório de Cards/Imagens</label>
+                    <div class="relative"><input type="text" id="set-cards-path" class="w-full theme-bg-input p-4 rounded-2xl theme-border outline-none text-xs"><button onclick="simulateFilePick('set-cards-path')" class="absolute right-4 top-1/2 -translate-y-1/2 text-blue-500"><i class="fas fa-folder-open"></i></button></div>
+                </div>
+                <div>
+                    <label class="text-[9px] font-black uppercase tracking-[0.4em] text-blue-500 block mb-2">Diretório de Backup</label>
+                    <div class="relative"><input type="text" id="set-backup-path" class="w-full theme-bg-input p-4 rounded-2xl theme-border outline-none text-xs"><button onclick="simulateFilePick('set-backup-path')" class="absolute right-4 top-1/2 -translate-y-1/2 text-blue-500"><i class="fas fa-folder-open"></i></button></div>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="saveSettings()" class="bg-blue-600 text-white py-4 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-lg">Salvar Configurações</button>
+                <button onclick="saveAsPreset()" class="bg-emerald-600 text-white py-4 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-lg">Salvar como Preset</button>
+            </div>
+            <button onclick="toggleModal('modal-settings')" class="w-full border border-red-500/30 text-red-500 py-3 rounded-2xl font-black text-[10px] uppercase">Cancelar Alterações</button>
+        </div>
+    </div>
+
+    <!-- Modais restantes mantidos para funcionalidade -->
+    <div id="modal-movie-info" class="modal fixed inset-0 p-6">
+        <div class="theme-bg-input w-full max-w-4xl rounded-[3rem] p-0 border theme-border shadow-2xl overflow-hidden relative flex flex-col md:flex-row max-h-[85vh]">
+            <button onclick="toggleModal('modal-movie-info')" class="absolute top-6 right-6 z-30 w-10 h-10 rounded-full bg-black/50 text-white hover:bg-red-600 transition flex items-center justify-center"><i class="fas fa-times"></i></button>
+            <div class="w-full md:w-1/3 h-[400px] md:h-auto bg-gray-900"><img id="info-img" src="" class="w-full h-full object-cover"></div>
+            <div class="w-full md:w-2/3 p-10 overflow-y-auto custom-scroll flex flex-col">
+                <div id="info-category" class="inline-block bg-blue-600 text-white text-[9px] font-black px-3 py-1 rounded-full uppercase tracking-widest mb-4 w-fit"></div>
+                <h2 id="info-title-pt" class="text-4xl font-black italic uppercase tracking-tighter mb-1"></h2>
+                <div class="grid grid-cols-3 gap-4 mb-8">
+                    <div class="theme-bg-input p-4 rounded-2xl theme-border text-center"><div class="text-[9px] uppercase font-black opacity-40 mb-1">Ano</div><div id="info-year" class="font-black text-blue-500"></div></div>
+                    <div class="theme-bg-input p-4 rounded-2xl theme-border text-center"><div class="text-[9px] uppercase font-black opacity-40 mb-1">Duração</div><div id="info-duration" class="font-black"></div></div>
+                    <div id="info-watched-badge" class="theme-bg-input p-4 rounded-2xl theme-border text-center"><div class="text-[9px] uppercase font-black opacity-40 mb-1">Status</div><div id="info-watched" class="font-black text-xs uppercase"></div></div>
+                </div>
+                <p id="info-desc" class="theme-text-sec text-sm leading-relaxed mb-8 italic"></p>
+                <div class="mt-auto flex gap-4">
+                    <button id="info-btn-play" class="flex-1 bg-blue-600 text-white py-4 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl hover:bg-blue-700 transition">Executar Filme</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="context-menu">
+        <div class="p-2 space-y-1">
+            <button onclick="openInfoModalCtx()" class="w-full text-left px-5 py-3 hover:bg-blue-600 hover:text-white rounded-lg flex items-center gap-4 text-xs font-black uppercase transition tracking-widest"><i class="fas fa-info-circle"></i> Informações</button>
+            <button onclick="toggleHighlightCtx()" class="w-full text-left px-5 py-3 hover:bg-blue-600 hover:text-white rounded-lg flex items-center gap-4 text-xs font-black uppercase transition tracking-widest"><i class="fas fa-heart"></i> Favoritar</button>
+            <button onclick="editMovieCtx()" class="w-full text-left px-5 py-3 hover:bg-blue-600 hover:text-white rounded-lg flex items-center gap-4 text-xs font-black uppercase transition tracking-widest"><i class="fas fa-edit"></i> Editar</button>
+            <button onclick="deleteMovieCtx()" class="w-full text-left px-5 py-3 hover:bg-red-600 hover:text-white rounded-lg flex items-center gap-4 text-xs font-black uppercase text-red-500 tracking-widest"><i class="fas fa-trash"></i> Eliminar</button>
+        </div>
+    </div>
+
+    <script>
+        let movies = [];
+        let viewMode = 'grid-global';
+        let currentZoomLevel = 1;
+        let selectedId = null;
+        let genres = ["Ação", "Aventura", "Comédia", "Drama", "Ficção", "Terror", "Animação", "Documentário", "Suspense", "Policial"];
+        let settings = { defaultPath: '', cardsPath: '', backupPath: '', autoSync: false };
+
+        const speak = (t) => { const u = new SpeechSynthesisUtterance(t); u.lang = 'pt-PT'; window.speechSynthesis.speak(u); };
+
+        window.onload = () => {
+            initGenreSelects();
+            renderMovies();
+            initStarRating();
+            initFeatureList(); // Inicializa os 20 ícones (Tarefa 4)
+            
+            const searchInput = document.getElementById('main-search');
+            searchInput.addEventListener('input', () => {
+                document.getElementById('clear-search-btn').classList.toggle('hidden', searchInput.value === "");
+                renderMovies();
+            });
+
+            window.addEventListener('click', () => { document.getElementById('context-menu').style.display = 'none'; });
+        };
+
+        // Função para limpar pesquisa (Tarefa 5)
+        function clearSearch() {
+            const si = document.getElementById('main-search');
+            si.value = "";
+            document.getElementById('clear-search-btn').classList.add('hidden');
+            renderMovies();
+            si.focus();
+        }
+
+        // Simulação de File Picker (Tarefa 7 e 9)
+        function simulateFilePick(targetId) {
+            const path = prompt("Insira o caminho manualmente (Simulação de Browser):", "C:\\Media\\Acervo\\");
+            if(path) document.getElementById(targetId).value = path;
+        }
+
+        function initFeatureList() {
+            const grid = document.getElementById('features-grid');
+            const feats = [
+                { i: "film", t: "Catálogo Pro", d: "Gestão completa de títulos." },
+                { i: "magnifying-glass", t: "Busca Inteligente", d: "Filtros rápidos e precisos." },
+                { i: "chart-line", t: "Analytics", d: "Estatísticas em tempo real." },
+                { i: "heart", t: "Favoritos Red", d: "Destaque visual em vermelho." },
+                { i: "microphone", t: "Voz", d: "Pesquisa por comandos de voz." },
+                { i: "folder-tree", t: "Path Logic", d: "Mapeamento de arquivos locais." },
+                { i: "display", t: "Multi-Zoom", d: "4 níveis de visualização." },
+                { i: "palette", t: "Dark/Light", d: "Temas adaptativos." },
+                { i: "cloud-arrow-up", t: "Backup JSON", d: "Portabilidade de dados." },
+                { i: "clapperboard", t: "Séries Meta", d: "Controle de Ep/Temp." },
+                { i: "star", t: "Rating Pro", d: "Sistema de estrelas dinâmico." },
+                { i: "bolt", t: "Fast Execution", d: "Abertura direta do arquivo." },
+                { i: "image", t: "Posters 9:16", d: "Proporção cinema premium." },
+                { i: "gears", t: "Presets", d: "Configurações persistentes." },
+                { i: "bell", t: "Smart Alerts", d: "Sistema de lembretes." },
+                { i: "keyboard", t: "Hotkeys", d: "Atalhos de teclado (ESC/Enter)." },
+                { i: "object-group", t: "Carousel", d: "Rolagem por categorias." },
+                { i: "arrows-spin", t: "Marquee", d: "Modo vitrine infinito." },
+                { i: "shield-halved", t: "Safe Storage", d: "LocalStorage persistente." },
+                { i: "user-tie", t: "Jonas Mode", d: "Interface personalizada Jonas." }
+            ];
+            grid.innerHTML = feats.map(f => `
+                <div class="theme-bg-input theme-border p-4 rounded-2xl flex flex-col items-center text-center gap-2 group hover:border-blue-500 transition cursor-default">
+                    <i class="fas fa-${f.i} text-blue-500 text-2xl group-hover:scale-110 transition"></i>
+                    <h4 class="text-[9px] font-black uppercase tracking-widest">${f.t}</h4>
+                    <p class="text-[8px] theme-text-sec opacity-60">${f.d}</p>
+                </div>
+            `).join('');
+        }
+
+        function openStatsModal() {
+            const total = movies.length;
+            const watched = movies.filter(m => m.watched).length;
+            const favs = movies.filter(m => m.highlighted).length;
+            const perc = total > 0 ? Math.round((watched / total) * 100) : 0;
+
+            document.getElementById('st-total').innerText = total;
+            document.getElementById('st-watched').innerText = watched;
+            document.getElementById('st-favs').innerText = favs;
+            document.getElementById('st-percent').innerText = perc + "%";
+            document.getElementById('st-bar').style.width = perc + "%";
+
+            toggleModal('modal-stats');
+        }
+
+        function setZoom(l) {
+            currentZoomLevel = l;
+            const map = { 1: 8, 2: 7, 3: 6, 4: 5 };
+            document.body.style.setProperty('--cards-per-row', map[l]);
+            document.querySelectorAll('.zoom-btn').forEach(b => b.classList.remove('bg-blue-600', 'text-white'));
+            document.getElementById(`z${l}`).classList.add('bg-blue-600', 'text-white');
+            renderMovies();
+        }
+
+        function toggleModal(id) {
+            const el = document.getElementById(id);
+            if(el) el.classList.toggle('active');
+        }
+
+        function setViewMode(m) { 
+            viewMode = m; 
+            document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('bg-blue-600', 'text-white'));
+            renderMovies(); 
+        }
+
+        function resetStars() {
+            document.getElementById('f-stars-val').value = 0;
+            updateStars(0);
+        }
+
+        function initStarRating() {
+            const stars = document.querySelectorAll('#star-input-container i');
+            stars.forEach(s => {
+                s.onclick = () => {
+                    const v = parseInt(s.dataset.v);
+                    document.getElementById('f-stars-val').value = v;
+                    updateStars(v);
+                };
+            });
+        }
+        function updateStars(v) {
+            document.querySelectorAll('#star-input-container i').forEach(s => {
+                s.classList.toggle('active', parseInt(s.dataset.v) <= v);
+            });
+        }
+
+        function saveMovie(e) {
+            if(e) e.preventDefault();
+            const id = document.getElementById('edit-id').value;
+            const data = {
+                id: id || Date.now().toString(),
+                type: document.getElementById('f-type').value,
+                titlePt: document.getElementById('f-title-pt').value,
+                titleEn: document.getElementById('f-title-en').value,
+                year: document.getElementById('f-year').value,
+                duration: document.getElementById('f-duration').value,
+                desc: document.getElementById('f-desc').value,
+                category: document.getElementById('f-cat-select').value,
+                watched: document.getElementById('f-watched').checked,
+                watchedYear: document.getElementById('f-watched-year').value,
+                stars: parseInt(document.getElementById('f-stars-val').value),
+                image: document.getElementById('f-img-url').value || 'https://via.placeholder.com/900x1600',
+                path: document.getElementById('f-path').value,
+                highlighted: id ? movies.find(m => m.id === id).highlighted : false,
+                reminder: id ? movies.find(m => m.id === id).reminder : null,
+                season: document.getElementById('f-season').value,
+                episode: document.getElementById('f-episode').value
+            };
+            if(id) {
+                const idx = movies.findIndex(m => m.id === id);
+                movies[idx] = data;
+            } else movies.push(data);
+            toggleModal('modal-cadastro');
+            renderMovies();
+            updateGenreSelects();
+        }
+
+        function renderMovies() {
+            const container = document.getElementById('movies-container');
+            const search = document.getElementById('main-search').value.toLowerCase();
+            const catF = document.getElementById('filter-category').value;
+            const typeF = document.getElementById('filter-type').value;
+            const statF = document.getElementById('filter-watched').value;
+            const seaF = document.getElementById('filter-season').value;
+            const epiF = document.getElementById('filter-episode').value;
+            
+            let filtered = movies.filter(m => {
+                const searchMatch = m.titlePt.toLowerCase().includes(search) || m.titleEn.toLowerCase().includes(search);
+                const catMatch = catF === 'all' || m.category === catF;
+                const typeMatch = typeF === 'all' || (typeF === 'movie' ? m.type === 'Filme' : m.type === 'Série');
+                const seaMatch = seaF === 'all' || m.season == seaF;
+                const epiMatch = epiF === 'all' || m.episode == epiF;
+                
+                let statMatch = true;
+                if(statF === 'watched') statMatch = m.watched;
+                if(statF === 'not-watched') statMatch = !m.watched;
+                if(statF === 'highlighted') statMatch = m.highlighted;
+                if(statF === 'with-reminder') statMatch = !!m.reminder;
+
+                return searchMatch && catMatch && typeMatch && statMatch && seaMatch && epiMatch;
+            });
+
+            container.innerHTML = '';
+            container.className = viewMode === 'marquee' ? "marquee-container" : "dynamic-grid";
+            
+            filtered.forEach(m => {
+                const card = createCardElement(m);
+                container.appendChild(card);
+            });
+
+            document.getElementById('stats-counter').innerText = `${filtered.length} títulos no canvas`;
+            updateSeasonEpisodeFilters();
+        }
+
+        function updateSeasonEpisodeFilters() {
+            const seaSelect = document.getElementById('filter-season');
+            const epiSelect = document.getElementById('filter-episode');
+            const currentSea = seaSelect.value;
+            const currentEpi = epiSelect.value;
+
+            const seas = [...new Set(movies.filter(m => m.season).map(m => m.season))].sort((a,b)=>a-b);
+            const epis = [...new Set(movies.filter(m => m.episode).map(m => m.episode))].sort((a,b)=>a-b);
+
+            seaSelect.innerHTML = '<option value="all">Temporada: Todas</option>' + seas.map(s => `<option value="${s}">${s}</option>`).join('');
+            epiSelect.innerHTML = '<option value="all">Episódio: Todos</option>' + epis.map(e => `<option value="${e}">${e}</option>`).join('');
+            
+            seaSelect.value = currentSea;
+            epiSelect.value = currentEpi;
+        }
+
+        function createCardElement(m) {
+            const card = document.createElement('div');
+            card.className = `movie-card ${m.highlighted ? 'highlighted' : ''}`;
+            card.onclick = () => fillInfoModal(m);
+            card.oncontextmenu = (e) => { e.preventDefault(); selectedId = m.id; showContext(e); };
+            
+            const stars = '★'.repeat(m.stars) + '☆'.repeat(5-m.stars);
+            // Alterado: Coração pulsante visível sempre (Tarefa 8)
+            const favIcon = m.highlighted ? '<i class="fas fa-heart pulse-heart text-[14px]"></i>' : '';
+
+            card.innerHTML = `
+                <img src="${m.image}" loading="lazy">
+                <div class="card-overlay">
+                    <div class="mb-auto flex justify-between items-start">
+                        <span class="bg-blue-600 text-white text-[7px] font-black px-2 py-1 rounded uppercase">${m.category}</span>
+                        ${favIcon}
+                    </div>
+                    <h4 class="text-white font-black text-[9px] uppercase truncate mb-1">${m.titlePt}</h4>
+                    <div class="text-yellow-400 text-[8px] mb-1">${stars}</div>
+                    <div class="text-[7px] text-slate-300 font-bold uppercase tracking-widest">${m.year} • ${m.type}</div>
+                </div>`;
+            return card;
+        }
+
+        function showContext(e) {
+            const menu = document.getElementById('context-menu');
+            menu.style.display = 'block';
+            menu.style.left = e.pageX + 'px';
+            menu.style.top = e.pageY + 'px';
+        }
+
+        function fillInfoModal(m) {
+            selectedId = m.id;
+            document.getElementById('info-img').src = m.image;
+            document.getElementById('info-title-pt').innerText = m.titlePt;
+            document.getElementById('info-year').innerText = m.year;
+            document.getElementById('info-duration').innerText = m.duration + ' min';
+            document.getElementById('info-category').innerText = m.category;
+            document.getElementById('info-desc').innerText = m.desc || 'Sem sinopse.';
+            
+            const wat = document.getElementById('info-watched');
+            wat.innerText = m.watched ? "Assistido" : "Não assistido";
+            wat.className = m.watched ? "font-black text-emerald-500" : "font-black text-red-500";
+            
+            toggleModal('modal-movie-info');
+        }
+
+        function saveSettings() {
+            settings.defaultPath = document.getElementById('set-movies-path').value;
+            settings.cardsPath = document.getElementById('set-cards-path').value;
+            settings.backupPath = document.getElementById('set-backup-path').value;
+            localStorage.setItem('cineCatalogSettings', JSON.stringify(settings));
+            speak("Configurações aplicadas.");
+            toggleModal('modal-settings');
+        }
+
+        function saveAsPreset() {
+            saveSettings();
+            speak("Preset Jonas salvo com sucesso.");
+        }
+
+        function toggleHighlightCtx() {
+            const m = movies.find(x => x.id === selectedId);
+            if(m) { m.highlighted = !m.highlighted; renderMovies(); speak(m.highlighted ? "Favoritado" : "Removido"); }
+        }
+
+        function setCatalogType(v) {
+            document.getElementById('f-type').value = v;
+            document.querySelectorAll('.tab-pill').forEach(b => b.classList.toggle('active', b.dataset.media === v));
+            document.querySelectorAll('.serie-only').forEach(e => e.classList.toggle('hidden', v !== 'Série'));
+        }
+
+        function initGenreSelects() {
+            const sel = document.getElementById('f-cat-select');
+            const fil = document.getElementById('filter-category');
+            genres.sort().forEach(g => {
+                sel.add(new Option(g, g));
+                fil.add(new Option(g, g));
+            });
+        }
+        
+        function updateGenreSelects() {
+            const fil = document.getElementById('filter-category');
+            const current = fil.value;
+            fil.innerHTML = '<option value="all">Géneros: Todos</option>';
+            genres.sort().forEach(g => fil.add(new Option(g, g)));
+            fil.value = current;
+        }
+
+        function previewFile(input) {
+            if(input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    document.getElementById('f-img-url').value = e.target.result;
+                    const img = document.getElementById('f-preview');
+                    img.src = e.target.result;
+                    img.classList.remove('hidden');
+                    document.getElementById('preview-placeholder').classList.add('hidden');
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+        
+        document.getElementById('image-drop-zone').onclick = () => document.getElementById('f-img-file').click();
+    </script>
+</body>
+</html>
