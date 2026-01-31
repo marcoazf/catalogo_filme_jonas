@@ -251,7 +251,12 @@
                     <input type="text" id="f-actors" placeholder="Elenco Principal" class="w-full theme-bg-input p-4 rounded-2xl theme-border outline-none">
                     <div class="flex gap-2">
                         <select id="f-cat-select" class="flex-1 theme-bg-input p-4 rounded-2xl theme-border outline-none text-xs"></select>
-                        <button type="button" onclick="addGenre()" class="bg-blue-600 text-white px-4 rounded-2xl hover:bg-blue-700 transition"><i class="fas fa-plus"></i></button>
+                        <button type="button" onclick="addGenre()" title="Adicionar categoria" class="h-12 w-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center hover:bg-blue-700 transition">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                        <button type="button" onclick="removeGenre()" title="Remover categoria selecionada" class="h-12 w-12 rounded-2xl bg-red-600 text-white flex items-center justify-center hover:bg-red-700 transition">
+                            <i class="fas fa-minus"></i>
+                        </button>
                     </div>
                     <!-- Alterado: Botão Reset para estrelas (Tarefa 7) -->
                     <div class="flex flex-col items-center gap-2 pt-2">
@@ -273,10 +278,11 @@
                         <img id="f-preview" src="" class="w-full h-full object-cover hidden">
                         <div id="preview-placeholder" class="text-center px-4">
                             <i class="fas fa-cloud-upload-alt text-2xl opacity-20 mb-2"></i>
-                            <div class="text-[8px] font-black opacity-30 uppercase">Poster 9:16</div>
+                            <div class="text-[8px] font-black opacity-40 uppercase">Clique para carregar o card miniatura</div>
+                            <p class="text-[7px] uppercase font-semibold opacity-40 tracking-wider">JPG, PNG, WEBP • até 1 MB</p>
                         </div>
                     </div>
-                    <input type="file" id="f-img-file" class="hidden" accept="image/*" onchange="previewFile(this)">
+                    <input type="file" id="f-img-file" class="hidden" accept=".jpg,.jpeg,.png,.webp" onchange="previewFile(this)">
                 </div>
                 <div class="space-y-4">
                     <label class="text-[10px] font-black uppercase tracking-widest text-blue-500 block italic">Status & Execução</label>
@@ -285,23 +291,51 @@
                             <input type="checkbox" id="f-watched" class="w-4 h-4 accent-blue-600">
                             <span class="text-xs font-bold uppercase">Assistido</span>
                         </label>
-                        <div class="grid grid-cols-2 gap-2">
-                            <input type="number" id="f-watched-year" placeholder="Ano" class="w-full theme-bg-input p-2 rounded-lg theme-border outline-none text-xs">
+                        <div id="watched-details" class="grid grid-cols-2 gap-2 hidden">
+                            <select id="f-watched-year" class="w-full theme-bg-input p-2 rounded-lg theme-border outline-none text-xs"></select>
                             <input type="date" id="f-watched-date" class="w-full theme-bg-input p-2 rounded-lg theme-border outline-none text-xs">
                         </div>
                     </div>
-                    <div id="serie-meta" class="serie-only hidden space-y-3">
-                        <div class="grid grid-cols-2 gap-3">
-                            <input type="number" id="f-season" placeholder="Temporada" class="w-full theme-bg-input p-4 rounded-2xl theme-border outline-none text-xs">
-                            <input type="number" id="f-episode" placeholder="Episódio" class="w-full theme-bg-input p-4 rounded-2xl theme-border outline-none text-xs">
+                    <div id="serie-meta" class="serie-only hidden space-y-4">
+                        <div class="space-y-2">
+                            <p class="text-[10px] font-black uppercase theme-text-sec block tracking-widest">Temporada</p>
+                            <div class="grid grid-cols-2 gap-3">
+                                <input type="number" id="f-season" placeholder="Temporada" class="w-full theme-bg-input p-4 rounded-2xl theme-border outline-none text-xs">
+                                <input type="text" id="f-season-title" placeholder="Título da Temporada" class="w-full theme-bg-input p-4 rounded-2xl theme-border outline-none text-xs">
+                            </div>
+                            <textarea id="f-season-info" placeholder="Info da Temporada" class="w-full theme-bg-input p-3 rounded-2xl theme-border outline-none text-xs h-20 resize-none"></textarea>
+                        </div>
+                        <div class="space-y-2">
+                            <p class="text-[10px] font-black uppercase theme-text-sec block tracking-widest">Episódio</p>
+                            <div class="grid grid-cols-2 gap-3">
+                                <input type="number" id="f-episode" placeholder="Episódio" class="w-full theme-bg-input p-4 rounded-2xl theme-border outline-none text-xs">
+                                <input type="text" id="f-episode-title" placeholder="Título do Episódio" class="w-full theme-bg-input p-4 rounded-2xl theme-border outline-none text-xs">
+                            </div>
+                            <textarea id="f-episode-info" placeholder="Info do Episódio" class="w-full theme-bg-input p-3 rounded-2xl theme-border outline-none text-xs h-20 resize-none"></textarea>
                         </div>
                     </div>
                     <!-- Alterado: Ícone File Picker para o Path (Tarefa 7) -->
                     <div class="relative group">
                         <input type="text" id="f-path" placeholder="Caminho do ficheiro..." class="w-full bg-blue-500/5 theme-text-sec p-4 pr-12 rounded-2xl border border-blue-500/20 outline-none text-xs">
-                        <button type="button" onclick="simulateFilePick('f-path')" class="absolute right-4 top-1/2 -translate-y-1/2 text-blue-500 hover:text-blue-300 transition"><i class="fas fa-folder-open"></i></button>
+                        <button type="button" onclick="triggerVideoPathPicker()" class="absolute right-4 top-1/2 -translate-y-1/2 text-blue-500 hover:text-blue-300 transition">
+                            <i class="fas fa-folder-open"></i>
+                        </button>
+                        <input type="file" id="f-path-file" class="hidden" accept="video/*">
                     </div>
-                    <button type="submit" class="w-full bg-blue-600 text-white py-5 rounded-2xl font-black text-xs uppercase tracking-[0.2em] shadow-xl hover:bg-blue-700 transition">Salvar Registro</button>
+                    <div class="space-y-3">
+                        <button type="submit" class="w-full bg-blue-600 text-white py-5 rounded-2xl font-black text-xs uppercase tracking-[0.2em] shadow-xl hover:bg-blue-700 transition flex items-center justify-center gap-2">
+                            <i class="fas fa-save"></i>
+                            Salvar Filme
+                        </button>
+                        <button type="button" onclick="clearForm()" class="w-full bg-gray-700/60 text-white py-4 rounded-2xl font-black text-xs uppercase tracking-[0.2em] transition hover:bg-gray-700 flex items-center justify-center gap-2">
+                            <i class="fas fa-broom"></i>
+                            Limpar
+                        </button>
+                        <button type="button" onclick="saveNewRecord()" class="w-full bg-emerald-600 text-white py-4 rounded-2xl font-black text-xs uppercase tracking-[0.2em] shadow-xl transition hover:bg-emerald-500 flex items-center justify-center gap-2">
+                            <i class="fas fa-plus-circle"></i>
+                            Salvar Novo
+                        </button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -428,11 +462,117 @@
 
         const speak = (t) => { const u = new SpeechSynthesisUtterance(t); u.lang = 'pt-PT'; window.speechSynthesis.speak(u); };
 
+        function populateYearPicker(selectId, startYear = 1980) {
+            const select = document.getElementById(selectId);
+            if(!select) return;
+            const previousValue = select.value;
+            const currentYear = new Date().getFullYear();
+            select.innerHTML = '<option value="">Ano</option>';
+            for(let year = currentYear; year >= startYear; year--) {
+                const option = document.createElement('option');
+                option.value = year.toString();
+                option.textContent = year.toString();
+                select.appendChild(option);
+            }
+            if(previousValue) select.value = previousValue;
+        }
+
+        function updateWatchedFields() {
+            const details = document.getElementById('watched-details');
+            const watchedCheckbox = document.getElementById('f-watched');
+            if(!details || !watchedCheckbox) return;
+            details.classList.toggle('hidden', !watchedCheckbox.checked);
+        }
+
+        function clearForm() {
+            const form = document.getElementById('movie-form');
+            if(!form) return;
+            form.reset();
+            const editField = document.getElementById('edit-id');
+            if(editField) editField.value = '';
+            setCatalogType('Filme');
+            resetStars();
+            const preview = document.getElementById('f-preview');
+            const placeholder = document.getElementById('preview-placeholder');
+            if(preview) {
+                preview.src = '';
+                preview.classList.add('hidden');
+            }
+            if(placeholder) placeholder.classList.remove('hidden');
+            const pathInput = document.getElementById('f-path');
+            if(pathInput) pathInput.value = '';
+            const videoInput = document.getElementById('f-path-file');
+            if(videoInput) videoInput.value = '';
+            const watchedCheckbox = document.getElementById('f-watched');
+            if(watchedCheckbox) watchedCheckbox.checked = false;
+            updateWatchedFields();
+            const catSelect = document.getElementById('f-cat-select');
+            if(catSelect && catSelect.options.length) {
+                catSelect.selectedIndex = 0;
+            }
+            populateYearPicker('f-watched-year');
+        }
+
+        function saveNewRecord() {
+            saveMovie(null, { forceNew: true, keepModalOpen: true });
+        }
+
+        function triggerVideoPathPicker() {
+            const picker = document.getElementById('f-path-file');
+            if(picker) picker.click();
+        }
+
+        function handleVideoPathSelection(event) {
+            const file = event.target?.files?.[0];
+            if(!file) return;
+            const display = document.getElementById('f-path');
+            if(display) display.value = file.name;
+            event.target.value = '';
+        }
+
+        function addGenre() {
+            const value = prompt("Digite o nome da nova categoria:");
+            if(!value) return;
+            const trimmed = value.trim();
+            if(!trimmed) return;
+            if(genres.some(g => g.toLowerCase() === trimmed.toLowerCase())) {
+                alert("Categoria já existe.");
+                return;
+            }
+            genres.push(trimmed);
+            updateGenreSelects();
+            const select = document.getElementById('f-cat-select');
+            if(select) select.value = trimmed;
+        }
+
+        function removeGenre() {
+            const select = document.getElementById('f-cat-select');
+            if(!select) return;
+            const current = select.value;
+            if(!current) {
+                alert("Selecione uma categoria antes de remover.");
+                return;
+            }
+            if(!confirm(`Remover a categoria "${current}"?`)) return;
+            genres = genres.filter(g => g !== current);
+            updateGenreSelects();
+        }
+
         window.onload = () => {
             initGenreSelects();
             renderMovies();
             initStarRating();
             initFeatureList(); // Inicializa os 20 ícones (Tarefa 4)
+            populateYearPicker('f-watched-year');
+            const watchedCheckbox = document.getElementById('f-watched');
+            if(watchedCheckbox) {
+                watchedCheckbox.addEventListener('change', updateWatchedFields);
+            }
+            updateWatchedFields();
+            const videoPicker = document.getElementById('f-path-file');
+            if(videoPicker) {
+                videoPicker.addEventListener('change', handleVideoPathSelection);
+            }
             
             const searchInput = document.getElementById('main-search');
             searchInput.addEventListener('input', () => {
@@ -547,11 +687,15 @@
             });
         }
 
-        function saveMovie(e) {
+        function saveMovie(e, opts = {}) {
             if(e) e.preventDefault();
-            const id = document.getElementById('edit-id').value;
+            const { forceNew = false, keepModalOpen = false } = opts;
+            const editField = document.getElementById('edit-id');
+            const baseId = forceNew ? '' : (editField ? editField.value : '');
+            const existing = baseId ? movies.find(m => m.id === baseId) : null;
+            const finalId = baseId || Date.now().toString();
             const data = {
-                id: id || Date.now().toString(),
+                id: finalId,
                 type: document.getElementById('f-type').value,
                 titlePt: document.getElementById('f-title-pt').value,
                 titleEn: document.getElementById('f-title-en').value,
@@ -564,16 +708,23 @@
                 stars: parseInt(document.getElementById('f-stars-val').value),
                 image: document.getElementById('f-img-url').value || 'https://via.placeholder.com/900x1600',
                 path: document.getElementById('f-path').value,
-                highlighted: id ? movies.find(m => m.id === id).highlighted : false,
-                reminder: id ? movies.find(m => m.id === id).reminder : null,
+                highlighted: existing ? existing.highlighted : false,
+                reminder: existing ? existing.reminder : null,
                 season: document.getElementById('f-season').value,
-                episode: document.getElementById('f-episode').value
+                seasonTitle: document.getElementById('f-season-title') ? document.getElementById('f-season-title').value : '',
+                seasonInfo: document.getElementById('f-season-info') ? document.getElementById('f-season-info').value : '',
+                episode: document.getElementById('f-episode').value,
+                episodeTitle: document.getElementById('f-episode-title') ? document.getElementById('f-episode-title').value : '',
+                episodeInfo: document.getElementById('f-episode-info') ? document.getElementById('f-episode-info').value : ''
             };
-            if(id) {
-                const idx = movies.findIndex(m => m.id === id);
+            if(existing) {
+                const idx = movies.findIndex(m => m.id === existing.id);
                 movies[idx] = data;
-            } else movies.push(data);
-            toggleModal('modal-cadastro');
+            } else {
+                movies.push(data);
+            }
+            if(!keepModalOpen) toggleModal('modal-cadastro');
+            if(editField) editField.value = keepModalOpen ? '' : finalId;
             renderMovies();
             updateGenreSelects();
         }
@@ -704,34 +855,63 @@
         }
 
         function initGenreSelects() {
-            const sel = document.getElementById('f-cat-select');
-            const fil = document.getElementById('filter-category');
-            genres.sort().forEach(g => {
-                sel.add(new Option(g, g));
-                fil.add(new Option(g, g));
-            });
+            updateGenreSelects();
         }
         
         function updateGenreSelects() {
-            const fil = document.getElementById('filter-category');
-            const current = fil.value;
-            fil.innerHTML = '<option value="all">Géneros: Todos</option>';
-            genres.sort().forEach(g => fil.add(new Option(g, g)));
-            fil.value = current;
+            const normalized = [...new Set(genres.map(g => g.trim()))].filter(Boolean);
+            const sorted = normalized.sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }));
+            genres = sorted;
+
+            const catSelect = document.getElementById('f-cat-select');
+            const filterSelect = document.getElementById('filter-category');
+            const currentCat = catSelect ? catSelect.value : '';
+            const currentFilter = filterSelect ? filterSelect.value : 'all';
+
+            if(catSelect) {
+                catSelect.innerHTML = '';
+                sorted.forEach(g => catSelect.add(new Option(g, g)));
+                if(currentCat && sorted.includes(currentCat)) {
+                    catSelect.value = currentCat;
+                } else if(sorted.length) {
+                    catSelect.selectedIndex = 0;
+                }
+            }
+
+            if(filterSelect) {
+                filterSelect.innerHTML = '<option value="all">Géneros: Todos</option>';
+                sorted.forEach(g => filterSelect.add(new Option(g, g)));
+                filterSelect.value = sorted.includes(currentFilter) ? currentFilter : 'all';
+            }
         }
 
         function previewFile(input) {
-            if(input.files && input.files[0]) {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    document.getElementById('f-img-url').value = e.target.result;
-                    const img = document.getElementById('f-preview');
+            if(!input.files || !input.files[0]) return;
+            const file = input.files[0];
+            const maxBytes = 1024 * 1024;
+            const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+            if(!allowedTypes.includes(file.type)) {
+                alert("Use apenas JPG, PNG ou WEBP.");
+                input.value = '';
+                return;
+            }
+            if(file.size > maxBytes) {
+                alert("O ficheiro deve ter no máximo 1 MB.");
+                input.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('f-img-url').value = e.target.result;
+                const img = document.getElementById('f-preview');
+                if(img) {
                     img.src = e.target.result;
                     img.classList.remove('hidden');
-                    document.getElementById('preview-placeholder').classList.add('hidden');
-                };
-                reader.readAsDataURL(input.files[0]);
-            }
+                }
+                const placeholder = document.getElementById('preview-placeholder');
+                if(placeholder) placeholder.classList.add('hidden');
+            };
+            reader.readAsDataURL(file);
         }
         
         document.getElementById('image-drop-zone').onclick = () => document.getElementById('f-img-file').click();
